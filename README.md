@@ -22,13 +22,13 @@ Tudo o que aparece na tela é simulado. Não há drones reais, transmissão de v
 
 ## Acesso à entrega
 
-- **Site (HostGator):** [pendente: URL após publicação]
+- **Site (HostGator):** https://guilhermedarosagomes1797024386412.1280107.meusitehostgator.com.br/vigia-drone/
 - **Uso local:** abrir `index.html` no navegador, conforme [Como executar e testar](#como-executar-e-testar).
 - **Código-fonte:** https://github.com/GuilhermeG08/vigia-drone
 
 ## Versão entregue
 
-**Identificação da versão:** [pendente: hash do commit enviado no primeiro e-mail]
+**Identificação da versão:** tag `entrega-2026`, disponível em https://github.com/GuilhermeG08/vigia-drone/tree/entrega-2026
 
 Após o envio, a versão deve permanecer inalterada até 25/12/2026, inclusive.
 
