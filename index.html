@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Protótipo simulado de vistoria aérea por drones para moradores de áreas atingidas por calamidade. Dados fictícios; não é serviço oficial.">
+<meta name="theme-color" content="#1B2430">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<title>Vigia Drone | Protótipo simulado de hackathon</title>
+<link rel="stylesheet" href="assets/vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="assets/css/styles.css">
+</head>
+<body>
+<noscript><p style="padding:12px 20px;margin:0">Esta simulação exige JavaScript habilitado no navegador.</p></noscript>
+
+<div class="tape" role="note">
+  <div class="tape-in">
+    <span><strong>Projeto de hackathon. Protótipo simulado, não é serviço oficial.</strong> Drones, agentes, bases e ocorrências são fictícios.</span>
+    <span class="sos">Em emergência, ligue <b>193</b> (Bombeiros) ou <b>199</b> (Defesa Civil).</span>
+  </div>
+</div>
+
+<header class="top">
+  <div class="brand">
+    <div id="marca" aria-hidden="true"></div>
+    <div>
+      <h1>Vigia Drone</h1>
+      <p>Vistoria aérea para quem está em área de calamidade pública e não pode deixar a casa sem vigilância.</p>
+    </div>
+  </div>
+  <div class="clock">
+    <small>Relógio da simulação</small>
+    <span class="num" id="relogio">Dia 1, 08:00</span><span class="noite-tag" id="noiteTag" hidden>Noite</span><span class="spd num" id="velLabel">60x</span>
+  </div>
+</header>
+
+<nav class="evalbar" aria-label="Controles da demonstração">
+  <div class="evalbar-in">
+    <span class="eval-tag" title="Só para quem está avaliando. Não fazem parte do serviço.">Avaliador</span>
+    <div class="eval-grp">
+      <button type="button" class="btn btn-primary btn-sm" id="btnGuia">▶ Demonstração guiada</button>
+      <button type="button" class="btn btn-primary btn-sm" id="btnGuiaCasa">▶ Demonstração: casa vigiada</button>
+    </div>
+    <span class="eval-sep" aria-hidden="true"></span>
+    <div class="eval-grp">
+      <span class="eval-lbl" id="velLbl">Velocidade</span>
+      <div class="seg seg-sm" id="vel" role="group" aria-labelledby="velLbl" title="1x é tempo real. Em 60x, um segundo equivale a um minuto.">
+        <button type="button" data-v="1" aria-pressed="false">1x</button>
+        <button type="button" data-v="10" aria-pressed="false">10x</button>
+        <button type="button" data-v="60" aria-pressed="true">60x</button>
+      </div>
+    </div>
+    <span class="eval-sep" aria-hidden="true"></span>
+    <div class="eval-grp">
+      <button type="button" class="btn btn-ghost btn-sm" id="btnPularTroca" disabled>Pular para a troca de bateria</button>
+      <button type="button" class="btn btn-ghost btn-sm" id="btnPular6h" disabled>Avançar até o lembrete de 6 h</button>
+      <button type="button" class="btn btn-ghost btn-sm" id="btnAlerta" disabled>Simular alerta</button>
+    </div>
+  </div>
+</nav>
+
+<main class="main">
+  <section class="mapwrap" id="mapwrap">
+    <div id="mapa" aria-label="Mapa de Porto Alegre com drones e bases fictícios"></div>
+    <div class="vignette" aria-hidden="true"></div>
+    <div class="maptag"><i></i><span>Simulação: drones e bases fictícios</span></div>
+    <div class="maphint" id="dicaMapa">Toque ou clique no mapa no local que você quer manter vigiado</div>
+    <div class="guide" id="guia" hidden role="dialog" aria-live="polite" aria-label="Demonstração guiada">
+      <div class="guide-top"><b id="gEtapa">Etapa 1 de 6</b><span>Demonstração guiada com dados fictícios</span></div>
+      <h3 id="gTitulo"></h3>
+      <p id="gTexto"></p>
+      <ol class="guide-bar" id="gBarra" aria-hidden="true"><li></li><li></li><li></li><li></li><li></li><li></li></ol>
+      <div class="guide-actions">
+        <button type="button" class="btn btn-primary" id="gProximo">Próximo</button>
+        <button type="button" class="btn btn-ghost" id="gSair">Sair da demonstração</button>
+        <span class="guide-wait" id="gEspera"></span>
+      </div>
+    </div>
+    <div class="toast" id="toast" hidden aria-live="polite"></div>
+    <div class="mapleft" id="mapleft">
+      <div class="alertcard" id="alertCard" hidden role="alert">
+        <div class="ac-body">
+          <h3 id="acTitulo">Situação suspeita na sua área</h3>
+          <p id="acTexto"></p>
+          <div class="ac-agent">
+            <span id="acAgente"></span>
+            <span class="car" id="acViatura"></span>
+          </div>
+          <ul class="ac-tips" id="acDicas">
+            <li>Fique em casa, longe de portas e janelas</li>
+            <li>Tranque portas, janelas e portões</li>
+            <li>Não vá até o local nem confronte ninguém</li>
+            <li>Numa situação real, ligue 190 (Polícia Militar)</li>
+          </ul>
+          <p class="ac-fine">Evento fictício. Ninguém é identificado e nada é comparado com bases de dados.</p>
+          <button type="button" class="ac-close" id="btnFecharAlerta" hidden>Fechar alerta</button>
+        </div>
+      </div>
+      <div class="legend">
+      <h3>Legenda</h3>
+      <span><i class="sw ok"></i>Bateria acima de 50%</span>
+      <span><i class="sw warn"></i>Bateria entre 20% e 50%</span>
+      <span><i class="sw crit"></i>Abaixo de 20%, em troca</span>
+      <span><i class="sw res"></i>Reserva pronta, 100%</span>
+      <span><i class="sw mut"></i>Outros drones e pedidos</span>
+      <span><i class="sw area"></i>Sua área de vistoria</span>
+      </div>
+    </div>
+  </section>
+
+  <aside class="panel" id="painel" aria-label="Painel do cidadão">
+
+
+    <section class="sec" id="cardPedido">
+      <h2>Pedir vistoria</h2>
+      <p class="lead" id="pedLead">Um drone fica circulando o ponto que você marcar, 24 horas, até você encerrar.</p>
+      <ol class="steps-form">
+        <li>
+          <div>
+            <div class="lbl">O que você precisa?</div>
+            <div class="seg tipo" id="tipoPedido" role="group" aria-label="Tipo de pedido">
+              <button type="button" data-t="local" aria-pressed="true">Estou no local</button>
+              <button type="button" data-t="casa" aria-pressed="false">Vou sair, vigiem minha casa</button>
+            </div>
+            <p class="casa-nota" id="casaNota" hidden><strong>Saia agora. A casa fica com o drone.</strong>Você acompanha do abrigo e recebe um boletim a cada 30 min. Nenhum bem vale a sua vida.</p>
+          </div>
+        </li>
+        <li>
+          <div>
+            <div class="lbl" id="pontoLbl">Marque o ponto no mapa</div>
+            <div id="pontoInfo" class="point">Nenhum ponto marcado</div>
+            <button type="button" class="link" id="btnExemplo">Usar um ponto de exemplo</button>
+          </div>
+        </li>
+        <li>
+          <div>
+            <label for="raio">Defina o raio <output id="raioVal">150 m</output></label>
+            <input type="range" id="raio" min="50" max="500" step="10" value="150">
+            <div class="scale"><span>50 m</span><span id="areaPrev">cobre cerca de 7,1 ha</span><span>500 m</span></div>
+          </div>
+        </li>
+        <li>
+          <div>
+            <button type="button" class="btn btn-primary" id="btnSolicitar" disabled>Solicitar vistoria</button>
+            <p class="fine">Não pedimos nome, telefone nem endereço. O ponto vira uma coordenada fictícia, usada só nesta simulação.</p>
+          </div>
+        </li>
+      </ol>
+    </section>
+
+    <section class="sec alert" id="cardLembrete" hidden>
+      <h3>Continuar a vistoria?</h3>
+      <p id="lembreteTxt">Sua vistoria está ativa há 6 h.</p>
+      <p class="fine">Se você não responder, a vistoria continua.</p>
+      <div class="btn-row">
+        <button type="button" class="btn btn-primary" id="btnProlongar">Prolongar vistoria</button>
+        <button type="button" class="btn btn-danger" id="btnEncerrarLembrete">Encerrar vistoria</button>
+      </div>
+    </section>
+
+    <section class="sec" id="cardStatus" hidden>
+      <div class="head">
+        <h2 id="stTitulo">Solicitação #004</h2>
+        <span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><span class="pill pill-alerta" id="stAlerta" hidden>Alerta simulado</span><span class="pill" id="stBadge" data-s="alocando">Procurando drone</span></span>
+      </div>
+      <p class="sub-id" id="stSub">Pedido fictício, sem dados pessoais</p>
+      <ol class="progress" id="stSteps">
+        <li>1 Pedido</li><li>2 A caminho</li><li>3 Em vistoria</li><li>4 Encerrada</li>
+      </ol>
+      <div class="strip">
+        <div class="bar" id="stBar"></div>
+        <div class="ico" id="stDroneIcon" aria-hidden="true"></div>
+        <div class="body">
+          <div class="callsign" id="stDroneId">DR-..</div>
+          <div class="batnum"><span id="stBat">--</span><small>bateria</small></div>
+          <div class="callsub" id="stDroneSub">Procurando o drone livre mais próximo</div>
+          <div class="battrack"><div class="batfill" id="stBatFill" style="width:0%"></div></div>
+        </div>
+      </div>
+      <div class="readouts">
+        <div><small>Tempo de chegada</small><b id="mChegada">--</b></div>
+        <div><small id="mTempoLbl">Em vistoria</small><b id="mTempo">00:00:00</b></div>
+        <div><small>Cobertura contínua</small><b id="mCob">--</b></div>
+        <div><small>Minutos descobertos</small><b id="mDesc">--</b></div>
+        <div><small>Trocas</small><b id="mTrocas">0</b></div>
+        <div><small id="mKitsLbl">Kits entregues</small><b id="mKits">0</b></div>
+      </div>
+      <p class="readnote">Cobertura contínua é o tempo com um drone sobre a área desde a chegada. Indicadores calculados pela simulação.</p>
+      <div class="reserva" id="stReserva" hidden></div>
+      <p class="msg" id="stMsg" aria-live="polite"></p>
+      <div style="margin-top:14px">
+        <button type="button" class="btn btn-danger" id="btnEncerrar">Encerrar vistoria</button>
+        <button type="button" class="btn btn-primary" id="btnNovo" hidden>Fazer novo pedido</button>
+      </div>
+    </section>
+
+    <section class="sec" id="cardBoletins" hidden>
+      <div class="head"><h3>Boletins da sua casa</h3><span class="fine" style="margin:0">A cada 30 min</span></div>
+      <div class="bol-ultimo" id="bolUltimo"></div>
+      <ul class="log" id="bolLista"></ul>
+    </section>
+
+    <section class="sec" id="cardKit" hidden>
+      <div class="head"><h3>Pedir um kit</h3><span class="fine" style="margin:0">Itens fictícios</span></div>
+      <p class="fine" style="margin-top:4px">O kit vai no drone reserva na próxima troca de bateria, sem voo extra. Um kit por troca, até 2 kg.</p>
+      <div id="kitMontar">
+        <ul class="kit-list" id="kitLista"></ul>
+        <div class="carga">
+          <div class="carga-row"><span>Carga</span><span><span class="num" id="kitPeso">0 g</span> de 2 kg</span></div>
+          <div class="carga-track"><div class="carga-fill" id="kitFill" style="width:0%"></div></div>
+        </div>
+        <button type="button" class="btn btn-primary" id="btnPedirKit" disabled>Pedir kit</button>
+        <p class="kit-off" id="kitOff" hidden>Disponível quando o drone chegar ao local.</p>
+      </div>
+      <div class="kit-status" id="kitStatus" hidden>
+        <strong id="kitStTitulo"></strong>
+        <span id="kitStTexto"></span>
+        <ol class="progress" id="kitSteps"><li>Aguardando troca</li><li>A bordo</li><li>Descendo</li><li>Entregue</li></ol>
+      </div>
+      <div class="kit-last" id="kitUltimo" hidden></div>
+    </section>
+
+    <section class="sec" id="cardTimeline" hidden>
+      <div class="head"><h3>Registro da vistoria</h3><span class="fine" style="margin:0">Eventos fictícios</span></div>
+      <ul class="log" id="timeline"></ul>
+    </section>
+
+    <section class="sec">
+      <h3>O que ainda não está nesta simulação</h3>
+      <ul class="future">
+        <li>Microfone para o agente falar com quem está na área</li>
+        <li>Vídeo ao vivo da câmera 360º</li>
+        <li>Painel do agente, com controle dos drones e das bases</li>
+        <li>Entregas fora da troca de bateria e cargas acima de 2 kg</li>
+        <li>Telas por tipo de calamidade: enchente, tornado, terremoto</li>
+      </ul>
+    </section>
+
+    <section class="sec foot">
+      <p><strong>Sobre os dados.</strong> Drones (DR-01 a DR-09), Base A, Base B, solicitações e eventos são fictícios e foram criados só para demonstrar o fluxo. As coordenadas são genéricas e não representam endereços. Autonomia de 25 min, velocidade de 90 km/h, recarga de 30 min e alcance de 5 km por base são parâmetros inventados para o protótipo. <span id="creditoMapa">Mapa base: Esri e colaboradores do OpenStreetMap.</span></p>
+    </section>
+  </aside>
+</main>
+<script src="assets/vendor/leaflet/leaflet.js"></script>
+<script src="assets/js/app.js"></script>
+</body>
+</html>

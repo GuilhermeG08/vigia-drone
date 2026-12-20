@@ -1,0 +1,42 @@
+const H=require('./harness'); const {els,api,tick,flush,click}=H; const {Sim,UI,GUIA_CASA,ehNoite}=api;
+const T=id=>els[id].textContent; let fails=0; const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m); if(!c)fails++;};
+const until=f=>{let n=0;while(!f()&&n<200000){tick();n++;}return n<200000;};
+const ind=()=>['mChegada','mTempoLbl','mTempo','mCob','mDesc','mTrocas','mKitsLbl','mKits'].map(i=>T(i)).join(' | ');
+const hora=()=>T('relogio');
+// manual toggle
+ok(els.casaNota.hidden===true && T('btnSolicitar')==='Solicitar vistoria','default local mode');
+els.tipoPedido._l.click[0]({target:{closest:()=>({dataset:{t:'casa'}})}});
+ok(UI.tipo==='casa' && els.casaNota.hidden===false && T('btnSolicitar')==='Vigiar minha casa' && T('pontoLbl')==='Marque a sua casa no mapa','toggle to casa updates form');
+els.tipoPedido._l.click[0]({target:{closest:()=>({dataset:{t:'local'}})}}); ok(UI.tipo==='local' && els.casaNota.hidden,'toggle back to local');
+// start a local inspection first -> casa demo must reset
+click('btnGuia'); click('gProximo'); flush(); until(()=>!els.gProximo.disabled); const oldId=Sim.pedido.id; click('gSair');
+click('btnGuiaCasa');
+ok(UI.rot==='casa' && UI.guia===0 && !els.guia.hidden,'casa route opens'); ok(Sim.pedido.id===oldId && Sim.pedido.status==='encerrado','previous inspection ended');
+ok(UI.tipo==='casa' && UI.modo==='escolher' && UI.raio===80,'step1: casa mode, radius 80'); console.log(' ',T('gEtapa'),'|',hora(),'| noite',!els.noiteTag.hidden,'| bar',els.gBarra.children.length);
+ok(/21:30/.test(hora()) && ehNoite(Sim.t) && els.gBarra.children.length===5,'21:30, night, 5-step bar');
+click('gProximo'); flush(); ok(UI.guia===1 && Sim.pedido.tipo==='casa' && els.gProximo.disabled,'step2 waiting for drone: '+T('gEspera'));
+console.log('  status msg:',T('stMsg')); ok(els.cardBoletins.hidden===false && els.cardKit.hidden===true,'boletins card visible, kit hidden');
+ok(until(()=>!els.gProximo.disabled),'drone arrives'); console.log('  bulletin:',els.bolUltimo.innerHTML.replace(/<[^>]+>/g,' ').replace(/\s+/g,' '));
+ok(T('stTitulo').startsWith('Casa vigiada') && T('stBadge')==='Casa vigiada' && T('stDroneSub')==='Vigiando a sua casa','casa labels');
+ok(Sim.pedirKit([{id:'agua',qtd:1}])===null,'kit blocked in casa mode');
+click('gProximo'); ok(UI.guia===2,'step3'); console.log('  after jump',hora(),'|',ind());
+const p=Sim.pedido; ok(/02:10/.test(hora()) && p.boletins.length>=9 && p.trocas>=8,'night jump: '+p.boletins.length+' bulletins, '+p.trocas+' swaps');
+ok(T('mCob')==='100%' && T('mDesc')==='0 min','no uncovered time overnight');
+ok(T('mKitsLbl')==='Boletins enviados' && T('mTempoLbl')==='Casa vigiada há','casa indicator labels');
+ok(els.bolLista.children.length===4,'list shows 4 previous bulletins');
+const gaps=p.boletins.slice(1).map((b,i)=>Math.round((b.t-p.boletins[i].t)/60)); ok(gaps.slice(1).every(g=>g===30),'bulletins every 30 min: '+gaps.join(','));
+ok(p.boletins.slice(1).every(b=>/térmica/.test(b.texto)),'night bulletins mention thermal camera');
+click('gProximo'); ok(UI.guia===3 && p.alerta && p.alerta.fase==='ativo' && els.gProximo.disabled,'step4 alert active');
+console.log('  card:',T('acTitulo'),'|',T('acTexto')); console.log('  barco:',els.acViatura.innerHTML.replace(/<[^>]+>/g,'')); console.log('  dicas:',els.acDicas.innerHTML.replace(/<\/li><li>/g,' / ').replace(/<[^>]+>/g,''));
+console.log('  msg:',T('stMsg')); console.log('  bulletin:',els.bolUltimo.innerHTML.replace(/<[^>]+>/g,' ').replace(/\s+/g,' '));
+ok(els.alertCard.hidden===false && /Não volte para casa/.test(T('acTexto')) && /Não volte/.test(els.acDicas.innerHTML) && els.bolUltimo.dataset.k==='crit','neutral notice + do-not-return');
+ok(p.alerta.dist<=25,'alert at the house ('+p.alerta.dist+' m)');
+ok(until(()=>!els.gProximo.disabled),'boat arrives'); ok(/Equipe na sua casa/.test(els.bolUltimo.innerHTML) && T('acTitulo')==='Equipe na sua casa','controlado state');
+click('gProximo'); ok(UI.guia===4 && !p.alerta && els.alertCard.hidden && p.status==='vistoria','step5: alert closed, vigilance continues');
+console.log('  last:',els.bolUltimo.innerHTML.replace(/<[^>]+>/g,' ').replace(/\s+/g,' '),'| btn',T('gProximo'));
+click('gProximo'); ok(UI.guia===null && els.guia.hidden,'Concluir closes guide');
+// local route afterwards resets type to local and local tips
+click('btnGuia'); ok(UI.tipo==='local' && els.cardBoletins.hidden,'local route resets to local'); click('gProximo'); flush(); until(()=>!els.gProximo.disabled);
+ok(T('mKitsLbl')==='Kits entregues' && T('stBadge')==='Em vistoria','local labels restored');
+Sim.dispararAlerta(); tick(); ok(/Fique em casa/.test(els.acDicas.innerHTML) && T('acTitulo')==='Situação suspeita na sua área','local alert tips restored');
+console.log(fails?`\n${fails} FAIL(S)`:'\nALL PASS');

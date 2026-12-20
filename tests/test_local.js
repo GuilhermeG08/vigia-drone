@@ -1,0 +1,14 @@
+const H=require('./harness'); const {els,api,tick,flush,click}=H; const {Sim,UI,carrinho}=api;
+const T=id=>els[id].textContent; let fails=0; const ok=(c,m)=>{if(!c){console.log('FAIL '+m);fails++;}};
+const until=f=>{let n=0;while(!f()&&n<200000){tick();n++;}return n<200000;};
+ok(els.cardKit.hidden&&els.guia.hidden&&els.alertCard.hidden,'initial hidden');
+click('btnGuia'); ok(UI.guia===0&&UI.raio===150&&UI.tipo==='local','step1');
+click('gProximo'); flush(); ok(els.gProximo.disabled,'wait'); ok(until(()=>!els.gProximo.disabled),'arrive');
+ok(T('mCob')==='100%'&&!els.cardKit.hidden&&els.cardBoletins.hidden,'arrived/kit visible/boletins hidden');
+click('gProximo'); ok(Sim.pedido.kit,'kit ordered'); click('gProximo'); ok(until(()=>!els.gProximo.disabled),'delivery');
+ok(T('mKits')==='1'&&T('mTrocas')==='1'&&T('mDesc')==='0 min'&&T('mKitsLbl')==='Kits entregues','kit counters');
+click('gProximo'); ok(Sim.pedido.alerta&&/Fique em casa/.test(els.acDicas.innerHTML),'local alert'); ok(until(()=>!els.gProximo.disabled),'viatura');
+click('gProximo'); ok(Sim.pedido.status==='encerrado'&&els.alertCard.hidden&&els.cardKit.hidden,'end'); click('gProximo'); ok(els.guia.hidden,'close');
+click('btnNovo'); api.GUIA[0].iniciar(); api.GUIA[1].iniciar(); flush(); until(()=>Sim.pedido.status==='vistoria'); Sim.pularParaTroca(); until(()=>Sim.pedido.status==='troca');
+carrinho.radio=1; click('btnPedirKit'); ok(Sim.pedido.kit&&Sim.pedido.kit.esperaProxima,'order during swap'); until(()=>Sim.pedido.status==='vistoria'); Sim.pularParaTroca(); ok(until(()=>Sim.pedido.kitsEntregues===1)&&Sim.pedido.trocas===2,'following swap');
+console.log(fails?fails+' FAIL(S)':'local regression: ALL PASS');
