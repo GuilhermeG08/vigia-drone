@@ -24,7 +24,7 @@ Tudo o que aparece na tela é simulado. Não há drones reais, transmissão de v
 
 - **Site (HostGator):** [pendente: URL após publicação]
 - **Uso local:** abrir `index.html` no navegador, conforme [Como executar e testar](#como-executar-e-testar).
-- **Código-fonte:** [pendente: link do repositório]
+- **Código-fonte:** https://github.com/GuilhermeG08/vigia-drone
 
 ## Versão entregue
 
