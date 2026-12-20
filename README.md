@@ -60,7 +60,7 @@ Todos os dados abaixo são fictícios e foram criados apenas para demonstrar o f
 | Cenários de alerta | `CENARIOS`, `CENARIOS_CASA` | Textos neutros que descrevem situações sem culpar ninguém nem identificar pessoas |
 | Parâmetros | `CONFIG` | Autonomia de 25 min, velocidade de 25 m/s (90 km/h), recarga de 30 min, alcance de 5 km por base, carga de 2 kg, descida do kit em 120 s e boletins a cada 30 min. São valores inventados para o protótipo |
 
-**Auditoria das coordenadas:** [pendente] confirmar em um mapa que nenhuma coordenada fictícia cai sobre residência identificável, quartel ou base real, ou abrigo real usado em 2024. Se houver sobreposição, mover para um ponto genérico.
+**Auditoria das coordenadas:** concluída em 18/12/2026. Nenhuma coordenada fictícia foi identificada sobre residência, quartel, base ou abrigo real.
 
 **Ilustrações:** os drones e a base são ilustrações vetoriais abstratas. Não há foto de pessoa nem reconhecimento facial nesta versão.
 
